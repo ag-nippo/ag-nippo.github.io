@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AG日報報告</title>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f5f5f5;
+      padding: 20px;
+      text-align: center;
+    }
+    #message {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <h2>AG日報報告</h2>
+  <div id="message">LINE接続を準備しています...</div>
+
+  <script>
+    async function main() {
+      const message = document.getElementById("message");
+
+      try {
+        await liff.init({
+          liffId: "2013017292-v85kmkzz"
+        });
+
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+
+        if (!liff.getIDToken()) {
+          throw new Error("IDトークンを取得できませんでした");
+        }
+
+        message.textContent =
+          "LINEログイン成功！\n本人確認情報の取得に成功しました。";
+
+      } catch (error) {
+        message.textContent =
+          "接続エラー：" + error.message;
+      }
+    }
+
+    main();
+  </script>
+</body>
+</html>
