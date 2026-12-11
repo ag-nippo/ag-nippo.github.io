@@ -1,57 +1,755 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AG日報報告</title>
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <style>
-    body {
-      font-family: sans-serif;
-      background: #f5f5f5;
-      padding: 20px;
-      text-align: center;
-    }
-    #message {
-      background: white;
-      padding: 20px;
-      border-radius: 12px;
-      white-space: pre-wrap;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AG日報報告</title>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 18px;
+  background: #f2f5f4;
+  font-family: sans-serif;
+  color: #222;
+}
+
+.container {
+  max-width: 500px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  font-size: 26px;
+  margin: 20px 0;
+}
+
+h2 {
+  font-size: 19px;
+  margin-top: 0;
+}
+
+.card {
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px #0000000a;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  margin: 14px 0 8px;
+}
+
+select, input, button {
+  font-size: 16px;
+  font-family: inherit;
+}
+
+select, input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: white;
+}
+
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 10px;
+  background: #06c755;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#message {
+  background: white;
+  padding: 16px;
+  border-radius: 12px;
+  text-align: center;
+  white-space: pre-wrap;
+  line-height: 1.7;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+
+.employee-info {
+  background: #e8f7ee;
+  padding: 15px;
+  border-radius: 10px;
+  line-height: 1.8;
+  font-weight: bold;
+}
+
+.status-buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.status-buttons button {
+  background: #e8e8e8;
+  color: #333;
+  margin-top: 0;
+}
+
+.status-buttons button.active {
+  background: #06c755;
+  color: white;
+}
+
+.status-buttons button.rest.active {
+  background: #64748b;
+}
+
+.category-title {
+  background: #edf6ef;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 22px 0 10px;
+  font-weight: bold;
+}
+
+.import-title {
+  background: #eaf0fa;
+}
+
+.count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.count-name {
+  font-weight: bold;
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.counter button {
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  padding: 0;
+  background: #e8efeb;
+  color: #222;
+  font-size: 22px;
+}
+
+.counter input {
+  width: 65px;
+  text-align: center;
+  padding: 9px 3px;
+}
+
+.note {
+  color: #666;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+</style>
 </head>
+
 <body>
-  <h2>AG日報報告</h2>
-  <div id="message">LINE接続を準備しています...</div>
 
-  <script>
-    async function main() {
-      const message = document.getElementById("message");
+<div class="container">
 
-      try {
-        await liff.init({
-          liffId: "2013017292-v85kmkzz"
-        });
+<h1>AG日報報告</h1>
 
-        if (!liff.isLoggedIn()) {
-          liff.login();
-          return;
-        }
+<div id="message">
+LINE接続を準備しています...
+</div>
 
-        if (!liff.getIDToken()) {
-          throw new Error("IDトークンを取得できませんでした");
-        }
+<div id="registration" class="card hidden">
 
-        message.textContent =
-          "LINEログイン成功！\n本人確認情報の取得に成功しました。";
+<h2>初回社員登録</h2>
 
-      } catch (error) {
-        message.textContent =
-          "接続エラー：" + error.message;
+<p class="note">
+最初の1回だけ登録してください。
+次回からは自動で社員情報が表示されます。
+</p>
+
+<label for="store">所属店舗</label>
+
+<select id="store" onchange="updateEmployees()">
+  <option value="">店舗を選択してください</option>
+</select>
+
+<label for="employee">社員名</label>
+
+<select id="employee">
+  <option value="">社員名を選択してください</option>
+</select>
+
+<button id="registerButton" onclick="registerEmployee()">
+登録する
+</button>
+
+</div>
+
+<div id="report" class="hidden">
+
+<div class="card">
+
+<div class="employee-info">
+  <div id="displayStore"></div>
+  <div id="displayEmployee"></div>
+</div>
+
+<label for="reportDate">日報対象日</label>
+
+<input type="date" id="reportDate">
+
+<label>勤務状態</label>
+
+<div class="status-buttons">
+
+<button id="workButton"
+onclick="setStatus('出勤')">
+出勤
+</button>
+
+<button id="restButton" class="rest"
+onclick="setStatus('休み')">
+休み
+</button>
+
+</div>
+
+<div id="counts" class="hidden">
+
+<div class="category-title">【国産】</div>
+
+<div id="domesticFields"></div>
+
+<div class="category-title import-title">
+【輸入】
+</div>
+
+<div id="importedFields"></div>
+
+</div>
+
+<p id="restNote" class="note hidden">
+休みの日は件数の入力は不要です。
+そのまま日報を送信してください。
+</p>
+
+<button id="submitButton" onclick="submitReport()">
+日報を送信する
+</button>
+
+<p class="note">
+同じ対象日の日報を再送信すると、
+最新の内容に更新されます。
+</p>
+
+</div>
+</div>
+</div>
+
+<script>
+
+const LIFF_ID = "2013017292-v85kmkzz";
+
+const API_URL = "https://script.google.com/macros/s/AKfycbzToOixkuo-fkKEz6vtpM0eQMV61J1tphOdnmNx5qG_LhzMWGtJOLVbq4jl49QditPt/exec";
+
+const categories = [
+  ["CS", "CS"],
+  ["NV", "NV"],
+  ["NA", "NA"],
+  ["MT", "MT"],
+  ["GOO", "GOO"],
+  ["other", "その他"]
+];
+
+let idToken = "";
+let employees = [];
+let currentEmployee = null;
+let currentStatus = "";
+
+function show(id) {
+  document.getElementById(id)
+    .classList.remove("hidden");
+}
+
+function hide(id) {
+  document.getElementById(id)
+    .classList.add("hidden");
+}
+
+function showMessage(text) {
+  const element = document.getElementById("message");
+  element.textContent = text;
+  show("message");
+}
+
+function showError(error) {
+  showMessage(
+    "エラーが発生しました。\n" +
+    (error.message || String(error))
+  );
+  window.scrollTo(0, 0);
+}
+
+function todayJapan() {
+  const parts = new Intl.DateTimeFormat(
+    "en-CA",
+    {
+      timeZone: "Asia/Tokyo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }
+  ).formatToParts(new Date());
+
+  const value = type =>
+    parts.find(p => p.type === type).value;
+
+  return value("year") + "-" +
+    value("month") + "-" +
+    value("day");
+}
+
+async function api(action, extra = {}) {
+
+  if (!API_URL.startsWith("https://script.google.com/")) {
+    throw new Error(
+      "Apps Scriptの接続URLが設定されていません。"
+    );
+  }
+
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8"
+    },
+    redirect: "follow",
+    credentials: "omit",
+    body: JSON.stringify({
+      ...extra,
+      action: action,
+      idToken: idToken
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      "通信エラー：" + response.status
+    );
+  }
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(
+      result.message ||
+      result.error ||
+      "処理に失敗しました。"
+    );
+  }
+
+  return result.result;
+}
+
+async function main() {
+
+  try {
+
+    showMessage("LINEに接続しています...");
+
+    await liff.init({
+      liffId: LIFF_ID
+    });
+
+    if (!liff.isLoggedIn()) {
+      if (liff.isInClient()) {
+        throw new Error(
+          "LINEのログイン状態を確認できません。"
+        );
       }
+
+      liff.login();
+      return;
     }
 
-    main();
-  </script>
+    idToken = liff.getIDToken();
+
+    if (!idToken) {
+      throw new Error(
+        "本人確認情報を取得できませんでした。"
+      );
+    }
+
+    await checkEmployee();
+
+  } catch (error) {
+    showError(error);
+  }
+}
+
+async function checkEmployee() {
+
+  showMessage("社員情報を確認しています...");
+
+  const result = await api("getMyEmployee");
+
+  if (result.registered) {
+
+    currentEmployee = result;
+    openReport();
+
+  } else {
+
+    await loadEmployees();
+
+    hide("report");
+    hide("message");
+    show("registration");
+
+  }
+}
+
+async function loadEmployees() {
+
+  employees = await api("getEmployees");
+
+  if (!Array.isArray(employees)) {
+    throw new Error(
+      "社員一覧を取得できませんでした。"
+    );
+  }
+
+  const storeSelect =
+    document.getElementById("store");
+
+  storeSelect.innerHTML = "";
+
+  storeSelect.add(
+    new Option("店舗を選択してください", "")
+  );
+
+  const stores = [
+    ...new Set(employees.map(e => e.store))
+  ];
+
+  stores.forEach(store => {
+    storeSelect.add(new Option(store, store));
+  });
+
+  updateEmployees();
+
+  if (employees.length === 0) {
+    throw new Error(
+      "登録可能な社員がいません。管理者に確認してください。"
+    );
+  }
+}
+
+function updateEmployees() {
+
+  const store =
+    document.getElementById("store").value;
+
+  const select =
+    document.getElementById("employee");
+
+  select.innerHTML = "";
+
+  select.add(
+    new Option("社員名を選択してください", "")
+  );
+
+  employees
+    .filter(e => e.store === store)
+    .forEach(e => {
+      select.add(
+        new Option(e.employee, e.employee)
+      );
+    });
+}
+
+async function registerEmployee() {
+
+  const employee =
+    document.getElementById("employee").value;
+
+  if (!employee) {
+    alert("社員名を選択してください。");
+    return;
+  }
+
+  if (!confirm(
+    employee + "さんで登録しますか？\n" +
+    "必ず自分の名前を選択してください。"
+  )) {
+    return;
+  }
+
+  const button =
+    document.getElementById("registerButton");
+
+  button.disabled = true;
+
+  try {
+
+    showMessage("社員登録中です...");
+
+    await api("registerEmployee", {
+      employee: employee
+    });
+
+    await checkEmployee();
+
+  } catch (error) {
+    showError(error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function openReport() {
+
+  hide("registration");
+  hide("message");
+
+  document.getElementById(
+    "displayStore"
+  ).textContent = currentEmployee.store || "";
+
+  document.getElementById(
+    "displayEmployee"
+  ).textContent = currentEmployee.employee + " さん";
+
+  const dateInput =
+    document.getElementById("reportDate");
+
+  dateInput.value = todayJapan();
+  dateInput.max = todayJapan();
+
+  buildFields("domestic");
+  buildFields("imported");
+
+  currentStatus = "";
+
+  hide("counts");
+  hide("restNote");
+
+  show("report");
+}
+
+function buildFields(type) {
+
+  const container =
+    document.getElementById(type + "Fields");
+
+  container.innerHTML = "";
+
+  categories.forEach(([key, name]) => {
+
+    const id = type + "_" + key;
+
+    const row = document.createElement("div");
+    row.className = "count-row";
+
+    row.innerHTML = `
+      <span class="count-name">${name}</span>
+      <div class="counter">
+        <button type="button"
+          onclick="changeCount('${id}', -1)">
+          −
+        </button>
+
+        <input type="number"
+          id="${id}"
+          min="0"
+          step="1"
+          inputmode="numeric"
+          aria-label="${type} ${name}"
+          value="0">
+
+        <button type="button"
+          onclick="changeCount('${id}', 1)">
+          ＋
+        </button>
+      </div>
+    `;
+
+    container.appendChild(row);
+  });
+}
+
+function changeCount(id, amount) {
+
+  const input = document.getElementById(id);
+
+  const value = Number(input.value) || 0;
+
+  input.value = Math.max(
+    0,
+    Math.floor(value + amount)
+  );
+}
+
+function setStatus(status) {
+
+  currentStatus = status;
+
+  document.getElementById("workButton")
+    .classList.toggle(
+      "active", status === "出勤"
+    );
+
+  document.getElementById("restButton")
+    .classList.toggle(
+      "active", status === "休み"
+    );
+
+  if (status === "出勤") {
+    show("counts");
+    hide("restNote");
+  } else {
+    hide("counts");
+    show("restNote");
+  }
+}
+
+function getCounts(type) {
+
+  const result = {};
+
+  categories.forEach(([key, name]) => {
+
+    const input =
+      document.getElementById(type + "_" + key);
+
+    const value = currentStatus === "休み"
+      ? 0
+      : Number(input.value);
+
+    if (
+      currentStatus === "出勤" &&
+      (
+        input.value.trim() === "" ||
+        !Number.isSafeInteger(value) ||
+        value < 0
+      )
+    ) {
+      throw new Error(
+        name + "の件数を確認してください。"
+      );
+    }
+
+    result[key] = value;
+  });
+
+  return result;
+}
+
+async function submitReport() {
+
+  const date =
+    document.getElementById("reportDate").value;
+
+  if (!date || date > todayJapan()) {
+    alert("日報対象日を確認してください。");
+    return;
+  }
+
+  if (!currentStatus) {
+    alert("出勤または休みを選択してください。");
+    return;
+  }
+
+  let report;
+
+  try {
+
+    report = {
+      date: date,
+      status: currentStatus,
+      domestic: getCounts("domestic"),
+      imported: getCounts("imported")
+    };
+
+  } catch (error) {
+    alert(error.message);
+    return;
+  }
+
+  if (!confirm(
+    date + "\n" +
+    currentEmployee.employee + " さん\n" +
+    "勤務状態：" + currentStatus + "\n\n" +
+    "日報を送信しますか？"
+  )) {
+    return;
+  }
+
+  const button =
+    document.getElementById("submitButton");
+
+  button.disabled = true;
+
+  try {
+
+    showMessage("日報を送信しています...");
+
+    await api("saveReport", {
+      report: report
+    });
+
+    hide("report");
+
+    showMessage(
+      "日報の登録が完了しました！\n\n" +
+      currentEmployee.employee + " さん\n" +
+      date + "\n" +
+      "勤務状態：" + currentStatus + "\n\n" +
+      "お疲れさまでした！"
+    );
+
+    window.scrollTo(0, 0);
+
+  } catch (error) {
+    showError(error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+main();
+
+</script>
+
 </body>
 </html>
