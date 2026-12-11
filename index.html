@@ -5,7 +5,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AG日報報告</title>
-
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 
 <style>
@@ -67,7 +66,7 @@ select, input {
 button {
   width: 100%;
   padding: 15px;
-  margin-top: 18px;
+  margin-top: 14px;
   border: none;
   border-radius: 10px;
   background: #06c755;
@@ -180,15 +179,11 @@ button:disabled {
   border-top: 5px solid #263d59;
 }
 
-.admin-badge {
-  display: inline-block;
-  background: #263d59;
-  color: white;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 12px;
+.admin-label {
+  color: #263d59;
+  font-size: 13px;
   font-weight: bold;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .admin-button {
@@ -199,9 +194,17 @@ button:disabled {
   background: #64748b;
 }
 
-#summaryText {
+#adminMessage {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+#resultText {
   width: 100%;
-  min-height: 380px;
+  min-height: 400px;
   padding: 14px;
   border: 1px solid #ddd;
   border-radius: 10px;
@@ -211,12 +214,69 @@ button:disabled {
   resize: vertical;
 }
 
-#adminMessage {
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.status-label {
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.status-done {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-rest {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.status-missing {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.store-title {
+  background: #edf2f7;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 18px 0 8px;
+  font-weight: bold;
+}
+
+.history-item {
+  border: 1px solid #ddd;
+  padding: 14px;
+  border-radius: 10px;
+  margin-bottom: 14px;
+}
+
+.history-before {
+  background: #fff1f2;
+  padding: 12px;
+  border-radius: 8px;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
   font-size: 14px;
   line-height: 1.6;
-  margin-top: 12px;
+}
+
+.history-after {
+  background: #ecfdf5;
+  padding: 12px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  font-size: 14px;
+  line-height: 1.6;
 }
 </style>
 </head>
@@ -231,49 +291,72 @@ button:disabled {
 LINE接続を準備しています...
 </div>
 
-<!-- 管理者専用メニュー -->
+<!-- 管理者専用画面 -->
 
-<div id="adminArea" class="card admin-card hidden">
+<div id="adminArea" class="hidden">
 
-<div class="admin-badge">
-管理者専用
-</div>
+<div class="card admin-card">
+
+<div class="admin-label">管理者専用</div>
 
 <h2>管理者メニュー</h2>
 
-<p class="note">
-前日の日報集計・提出状況・未提出者を確認できます。
-</p>
-
-<button id="summaryButton"
-class="admin-button"
+<button class="admin-button"
 onclick="loadYesterdaySummary()">
-前日の日報集計を表示する
+前日の日報集計
+</button>
+
+<label for="adminDate">確認する日付</label>
+
+<input type="date" id="adminDate">
+
+<button class="admin-button"
+onclick="loadDateSummary()">
+日付指定で集計
+</button>
+
+<button class="admin-button"
+onclick="loadSubmissionStatus()">
+社員別の提出状況
+</button>
+
+<button class="admin-button"
+onclick="loadMissingEmployees()">
+未提出者の確認
+</button>
+
+<button class="admin-button"
+onclick="loadHistory()">
+修正履歴の確認
 </button>
 
 <div id="adminMessage" role="status"></div>
 
-<div id="summaryArea" class="hidden">
+</div>
 
-<label for="summaryText">
-日報集計結果
-</label>
+<div id="resultArea" class="card hidden">
 
-<textarea id="summaryText" readonly></textarea>
+<h2 id="resultTitle">確認結果</h2>
 
-<button onclick="copySummary()">
-集計結果をコピーする
+<textarea id="resultText"
+class="hidden" readonly></textarea>
+
+<div id="resultList" class="hidden"></div>
+
+<button id="copyButton"
+onclick="copyResult()">
+結果をコピーする
 </button>
 
 <button class="secondary-button"
-onclick="closeSummary()">
-集計結果を閉じる
+onclick="closeResult()">
+結果を閉じる
 </button>
 
 </div>
 </div>
 
-<!-- 初回社員登録 -->
+<!-- 社員初回登録 -->
 
 <div id="registration" class="card hidden">
 
@@ -336,7 +419,6 @@ onclick="setStatus('休み')">
 <div id="counts" class="hidden">
 
 <div class="category-title">【国産】</div>
-
 <div id="domesticFields"></div>
 
 <div class="category-title import-title">
@@ -378,6 +460,8 @@ const LIFF_ID = "2013017292-v85kmkzz";
 
 const API_URL = "https://script.google.com/macros/s/AKfycbzToOixkuo-fkKEz6vtpM0eQMV61J1tphOdnmNx5qG_LhzMWGtJOLVbq4jl49QditPt/exec";
 
+const STORES = ["北九州店", "鹿児島店"];
+
 const categories = [
   ["CS", "CS"],
   ["NV", "NV"],
@@ -392,22 +476,23 @@ let employees = [];
 let currentEmployee = null;
 let currentStatus = "";
 let isAdmin = false;
+let copyText = "";
+let adminBusy = false;
+
+function el(id) {
+  return document.getElementById(id);
+}
 
 function show(id) {
-  document.getElementById(id)
-    .classList.remove("hidden");
+  el(id).classList.remove("hidden");
 }
 
 function hide(id) {
-  document.getElementById(id)
-    .classList.add("hidden");
+  el(id).classList.add("hidden");
 }
 
 function showMessage(text) {
-  const element =
-    document.getElementById("message");
-
-  element.textContent = text;
+  el("message").textContent = text;
   show("message");
 }
 
@@ -421,6 +506,7 @@ function showError(error) {
 }
 
 function todayJapan() {
+
   const parts = new Intl.DateTimeFormat(
     "en-CA",
     {
@@ -439,17 +525,37 @@ function todayJapan() {
     value("day");
 }
 
+function yesterdayJapan() {
+
+  const date = new Date(
+    todayJapan() + "T00:00:00+09:00"
+  );
+
+  date.setTime(
+    date.getTime() - 86400000
+  );
+
+  const parts = new Intl.DateTimeFormat(
+    "en-CA",
+    {
+      timeZone: "Asia/Tokyo",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }
+  ).formatToParts(date);
+
+  const value = type =>
+    parts.find(p => p.type === type).value;
+
+  return value("year") + "-" +
+    value("month") + "-" +
+    value("day");
+}
+
 // Apps Scriptとの通信
 
 async function api(action, extra = {}) {
-
-  if (!API_URL.startsWith(
-    "https://script.google.com/"
-  )) {
-    throw new Error(
-      "Apps Scriptの接続URLが設定されていません。"
-    );
-  }
 
   const response = await fetch(API_URL, {
     method: "POST",
@@ -484,7 +590,7 @@ async function api(action, extra = {}) {
   return result.result;
 }
 
-// LINE本人確認
+// LINE本人確認と画面の完全分離
 
 async function main() {
 
@@ -516,181 +622,541 @@ async function main() {
       );
     }
 
-    await checkAdmin();
+    showMessage("利用権限を確認しています...");
+
+    const result = await api("checkAdmin");
+
+    if (
+      !result ||
+      typeof result.isAdmin !== "boolean"
+    ) {
+      throw new Error(
+        "利用権限を確認できませんでした。"
+      );
+    }
+
+    isAdmin = result.isAdmin;
+
+    if (isAdmin) {
+
+      openAdmin();
+
+      return;
+    }
+
+    hide("adminArea");
 
     await checkEmployee();
 
   } catch (error) {
+
+    hide("adminArea");
+    hide("registration");
+    hide("report");
+    hide("newReportButton");
+
     showError(error);
   }
 }
 
-// 管理者判定
+// 管理者画面
 
-async function checkAdmin() {
+function openAdmin() {
 
-  isAdmin = false;
-  hide("adminArea");
+  if (!isAdmin) return;
 
-  try {
+  hide("registration");
+  hide("report");
+  hide("newReportButton");
+  hide("message");
 
-    const result = await api("checkAdmin");
+  el("adminDate").value = yesterdayJapan();
+  el("adminDate").max = todayJapan();
 
-    isAdmin = result &&
-      result.isAdmin === true;
-
-    if (isAdmin) {
-      show("adminArea");
-    }
-
-  } catch (error) {
-
-    console.warn(
-      "管理者確認エラー:",
-      error.message
-    );
-
-    isAdmin = false;
-    hide("adminArea");
-  }
+  show("adminArea");
 }
 
-// 前日の日報集計
+function getAdminDate() {
 
-async function loadYesterdaySummary() {
+  const date = el("adminDate").value;
 
-  if (!isAdmin) {
-    return;
+  if (!date || date > todayJapan()) {
+    throw new Error(
+      "確認する日付を選択してください。"
+    );
   }
 
-  const button =
-    document.getElementById("summaryButton");
+  return date;
+}
 
-  const message =
-    document.getElementById("adminMessage");
+function setAdminBusy(busy) {
 
-  const summary =
-    document.getElementById("summaryText");
+  adminBusy = busy;
 
-  button.disabled = true;
-  summary.value = "";
+  document.querySelectorAll(
+    "#adminArea button"
+  ).forEach(button => {
+    button.disabled = busy;
+  });
 
-  hide("summaryArea");
+  el("adminDate").disabled = busy;
+}
 
-  message.textContent =
-    "前日の日報を集計しています...";
+async function runAdmin(action, extra, title, render) {
+
+  if (!isAdmin || adminBusy) return;
+
+  closeResult();
+
+  setAdminBusy(true);
+
+  el("adminMessage").textContent =
+    "データを取得しています...";
 
   try {
 
-    const result = await api(
-      "getAdminYesterdaySummary"
-    );
+    const result = await api(action, extra);
 
-    if (typeof result !== "string") {
-      throw new Error(
-        "集計結果を取得できませんでした。"
-      );
-    }
+    el("resultTitle").textContent = title;
 
-    summary.value = result;
+    render(result);
 
-    show("summaryArea");
+    show("resultArea");
 
-    message.textContent =
-      "集計が完了しました！";
+    el("adminMessage").textContent =
+      "取得が完了しました！";
+
+    el("resultArea").scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
 
   } catch (error) {
 
-    message.textContent =
-      "集計エラー：\n" +
+    el("adminMessage").textContent =
+      "エラー：\n" +
       (error.message || String(error));
 
   } finally {
 
-    button.disabled = false;
+    setAdminBusy(false);
   }
 }
 
-// 集計結果コピー
+// 前日集計
 
-async function copySummary() {
+function loadYesterdaySummary() {
 
-  if (!isAdmin) {
-    return;
+  if (!isAdmin || adminBusy) return;
+
+  const date = yesterdayJapan();
+
+  el("adminDate").value = date;
+
+  return runAdmin(
+    "getAdminYesterdaySummary",
+    {},
+    date + " 日報集計",
+    renderText
+  );
+}
+
+// 日付指定集計
+
+function loadDateSummary() {
+
+  try {
+
+    const date = getAdminDate();
+
+    return runAdmin(
+      "getAdminSummary",
+      { date: date },
+      date + " 日報集計",
+      renderText
+    );
+
+  } catch (error) {
+
+    el("adminMessage").textContent =
+      error.message;
+  }
+}
+
+// 社員別提出状況
+
+function loadSubmissionStatus() {
+
+  try {
+
+    const date = getAdminDate();
+
+    return runAdmin(
+      "getAdminSubmissionStatus",
+      { date: date },
+      date + " 提出状況",
+      renderStatuses
+    );
+
+  } catch (error) {
+
+    el("adminMessage").textContent =
+      error.message;
+  }
+}
+
+// 未提出者確認
+
+function loadMissingEmployees() {
+
+  try {
+
+    const date = getAdminDate();
+
+    return runAdmin(
+      "getAdminMissingEmployees",
+      { date: date },
+      date + " 未提出・要確認者",
+      renderStatuses
+    );
+
+  } catch (error) {
+
+    el("adminMessage").textContent =
+      error.message;
+  }
+}
+
+// 修正履歴
+
+function loadHistory() {
+
+  try {
+
+    const date = getAdminDate();
+
+    return runAdmin(
+      "getAdminHistory",
+      { date: date },
+      date + " 修正履歴",
+      renderHistory
+    );
+
+  } catch (error) {
+
+    el("adminMessage").textContent =
+      error.message;
+  }
+}
+
+// 集計結果表示
+
+function renderText(result) {
+
+  if (typeof result !== "string") {
+    throw new Error(
+      "集計結果を取得できませんでした。"
+    );
   }
 
-  const textarea =
-    document.getElementById("summaryText");
+  copyText = result;
 
-  const message =
-    document.getElementById("adminMessage");
+  el("resultText").value = result;
 
-  const text = textarea.value;
+  hide("resultList");
+  show("resultText");
+}
 
-  if (!text) {
+// 安全な文字表示
+
+function addElement(parent, tag, text, className) {
+
+  const node = document.createElement(tag);
+
+  if (className) {
+    node.className = className;
+  }
+
+  node.textContent = text;
+
+  parent.appendChild(node);
+
+  return node;
+}
+
+// 提出状況表示
+
+function renderStatuses(rows) {
+
+  if (!Array.isArray(rows)) {
+    throw new Error(
+      "提出状況を取得できませんでした。"
+    );
+  }
+
+  const list = el("resultList");
+
+  list.replaceChildren();
+
+  const lines = [
+    el("resultTitle").textContent
+  ];
+
+  STORES.forEach(store => {
+
+    addElement(
+      list,
+      "div",
+      store,
+      "store-title"
+    );
+
+    lines.push("");
+    lines.push(store);
+
+    const staff = rows.filter(
+      row => row.store === store
+    );
+
+    if (staff.length === 0) {
+
+      addElement(list, "p", "該当者なし");
+
+      lines.push("該当者なし");
+
+      return;
+    }
+
+    staff.forEach(row => {
+
+      const item = addElement(
+        list, "div", "", "status-row"
+      );
+
+      const info = addElement(
+        item, "div", ""
+      );
+
+      addElement(
+        info,
+        "strong",
+        row.employee + " さん"
+      );
+
+      if (row.updatedAt) {
+
+        addElement(
+          info,
+          "div",
+          row.updatedAt,
+          "note"
+        );
+      }
+
+      let style = "status-missing";
+
+      if (row.status === "提出済") {
+        style = "status-done";
+      }
+
+      if (row.status === "休み") {
+        style = "status-rest";
+      }
+
+      addElement(
+        item,
+        "span",
+        row.status,
+        "status-label " + style
+      );
+
+      lines.push(
+        row.employee + "：" + row.status +
+        (row.updatedAt
+          ? "（" + row.updatedAt + "）"
+          : "")
+      );
+    });
+  });
+
+  copyText = lines.join("\n");
+
+  hide("resultText");
+  show("resultList");
+}
+
+// 修正履歴表示
+
+function renderHistory(rows) {
+
+  if (!Array.isArray(rows)) {
+    throw new Error(
+      "修正履歴を取得できませんでした。"
+    );
+  }
+
+  const list = el("resultList");
+
+  list.replaceChildren();
+
+  const lines = [
+    el("resultTitle").textContent
+  ];
+
+  if (rows.length === 0) {
+
+    addElement(
+      list,
+      "p",
+      "この日の修正履歴はありません。"
+    );
+
+    lines.push(
+      "この日の修正履歴はありません。"
+    );
+  }
+
+  rows.forEach(row => {
+
+    const item = addElement(
+      list, "div", "", "history-item"
+    );
+
+    addElement(
+      item,
+      "strong",
+      row.store + " " + row.employee + " さん"
+    );
+
+    addElement(
+      item,
+      "p",
+      "変更日時：" + row.changedAt,
+      "note"
+    );
+
+    addElement(
+      item,
+      "p",
+      "変更者：" + row.changedBy,
+      "note"
+    );
+
+    addElement(item, "h3", "変更前");
+
+    addElement(
+      item,
+      "div",
+      row.before,
+      "history-before"
+    );
+
+    addElement(item, "h3", "変更後");
+
+    addElement(
+      item,
+      "div",
+      row.after,
+      "history-after"
+    );
+
+    lines.push("");
+    lines.push(row.store + " " + row.employee);
+    lines.push("変更日時：" + row.changedAt);
+    lines.push("変更者：" + row.changedBy);
+    lines.push("【変更前】");
+    lines.push(row.before);
+    lines.push("【変更後】");
+    lines.push(row.after);
+  });
+
+  copyText = lines.join("\n");
+
+  hide("resultText");
+  show("resultList");
+}
+
+// コピー機能
+
+async function copyResult() {
+
+  if (!isAdmin || !copyText || adminBusy) {
     return;
   }
 
   try {
 
-    if (!navigator.clipboard ||
-        !navigator.clipboard.writeText) {
+    if (!navigator.clipboard) {
       throw new Error("コピー機能が利用できません。");
     }
 
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(copyText);
 
-    message.textContent =
-      "集計結果をコピーしました！";
+    el("adminMessage").textContent =
+      "コピーしました！";
 
   } catch (error) {
 
-    textarea.focus();
-    textarea.select();
+    el("resultText").value = copyText;
 
-    textarea.setSelectionRange(
+    hide("resultList");
+    show("resultText");
+
+    el("resultText").focus();
+    el("resultText").select();
+
+    el("resultText").setSelectionRange(
       0,
-      textarea.value.length
+      copyText.length
     );
 
     let copied = false;
 
     try {
       copied = document.execCommand("copy");
-    } catch (copyError) {
+    } catch (e) {
       copied = false;
     }
 
-    message.textContent = copied
-      ? "集計結果をコピーしました！"
-      : "集計結果を選択しました。長押ししてコピーしてください。";
+    el("adminMessage").textContent = copied
+      ? "コピーしました！"
+      : "文字を長押ししてコピーしてください。";
   }
 }
 
-function closeSummary() {
+function closeResult() {
 
-  hide("summaryArea");
+  hide("resultArea");
+  hide("resultText");
+  hide("resultList");
 
-  document.getElementById(
-    "summaryText"
-  ).value = "";
+  el("resultText").value = "";
+  el("resultList").replaceChildren();
+  el("adminMessage").textContent = "";
 
-  document.getElementById(
-    "adminMessage"
-  ).textContent = "";
+  copyText = "";
 }
 
 // 社員情報確認
 
 async function checkEmployee() {
 
+  if (isAdmin) return;
+
   showMessage("社員情報を確認しています...");
 
   const result = await api("getMyEmployee");
 
+  if (result.isAdmin === true) {
+    throw new Error(
+      "管理者情報が変更されました。画面を開き直してください。"
+    );
+  }
+
   if (result.registered) {
 
     currentEmployee = result;
+
     openReport();
 
   } else {
@@ -711,6 +1177,8 @@ async function checkEmployee() {
 
 async function loadEmployees() {
 
+  if (isAdmin) return;
+
   employees = await api("getEmployees");
 
   if (!Array.isArray(employees)) {
@@ -719,8 +1187,7 @@ async function loadEmployees() {
     );
   }
 
-  const storeSelect =
-    document.getElementById("store");
+  const storeSelect = el("store");
 
   storeSelect.innerHTML = "";
 
@@ -747,11 +1214,8 @@ async function loadEmployees() {
 
 function updateEmployees() {
 
-  const store =
-    document.getElementById("store").value;
-
-  const select =
-    document.getElementById("employee");
+  const store = el("store").value;
+  const select = el("employee");
 
   select.innerHTML = "";
 
@@ -772,8 +1236,9 @@ function updateEmployees() {
 
 async function registerEmployee() {
 
-  const employee =
-    document.getElementById("employee").value;
+  if (isAdmin) return;
+
+  const employee = el("employee").value;
 
   if (!employee) {
     alert("社員名を選択してください。");
@@ -787,8 +1252,7 @@ async function registerEmployee() {
     return;
   }
 
-  const button =
-    document.getElementById("registerButton");
+  const button = el("registerButton");
 
   button.disabled = true;
 
@@ -812,43 +1276,33 @@ async function registerEmployee() {
   }
 }
 
-// 日報入力画面
+// 社員用日報画面
 
 function openReport() {
 
-  if (!currentEmployee) {
-    return;
-  }
+  if (isAdmin || !currentEmployee) return;
 
+  hide("adminArea");
   hide("registration");
   hide("message");
   hide("newReportButton");
 
-  document.getElementById(
-    "displayStore"
-  ).textContent = currentEmployee.store || "";
+  el("displayStore").textContent =
+    currentEmployee.store || "";
 
-  document.getElementById(
-    "displayEmployee"
-  ).textContent =
+  el("displayEmployee").textContent =
     currentEmployee.employee + " さん";
 
-  const dateInput =
-    document.getElementById("reportDate");
-
-  dateInput.value = todayJapan();
-  dateInput.max = todayJapan();
+  el("reportDate").value = todayJapan();
+  el("reportDate").max = todayJapan();
 
   buildFields("domestic");
   buildFields("imported");
 
   currentStatus = "";
 
-  document.getElementById("workButton")
-    .classList.remove("active");
-
-  document.getElementById("restButton")
-    .classList.remove("active");
+  el("workButton").classList.remove("active");
+  el("restButton").classList.remove("active");
 
   hide("counts");
   hide("restNote");
@@ -860,8 +1314,7 @@ function openReport() {
 
 function buildFields(type) {
 
-  const container =
-    document.getElementById(type + "Fields");
+  const container = el(type + "Fields");
 
   container.innerHTML = "";
 
@@ -875,6 +1328,7 @@ function buildFields(type) {
 
     row.innerHTML = `
       <span class="count-name">${name}</span>
+
       <div class="counter">
 
         <button type="button"
@@ -904,8 +1358,7 @@ function buildFields(type) {
 
 function changeCount(id, amount) {
 
-  const input =
-    document.getElementById(id);
+  const input = el(id);
 
   const value = Number(input.value) || 0;
 
@@ -915,23 +1368,21 @@ function changeCount(id, amount) {
   );
 }
 
-// 出勤・休み選択
+// 出勤・休み
 
 function setStatus(status) {
 
+  if (isAdmin) return;
+
   currentStatus = status;
 
-  document.getElementById("workButton")
-    .classList.toggle(
-      "active",
-      status === "出勤"
-    );
+  el("workButton").classList.toggle(
+    "active", status === "出勤"
+  );
 
-  document.getElementById("restButton")
-    .classList.toggle(
-      "active",
-      status === "休み"
-    );
+  el("restButton").classList.toggle(
+    "active", status === "休み"
+  );
 
   if (status === "出勤") {
 
@@ -953,10 +1404,7 @@ function getCounts(type) {
 
   categories.forEach(([key, name]) => {
 
-    const input =
-      document.getElementById(
-        type + "_" + key
-      );
+    const input = el(type + "_" + key);
 
     const value = currentStatus === "休み"
       ? 0
@@ -985,17 +1433,16 @@ function getCounts(type) {
 
 async function submitReport() {
 
-  const date =
-    document.getElementById("reportDate").value;
+  if (isAdmin || !currentEmployee) return;
+
+  const date = el("reportDate").value;
 
   if (!date || date > todayJapan()) {
-
     alert("日報対象日を確認してください。");
     return;
   }
 
   if (!currentStatus) {
-
     alert("出勤または休みを選択してください。");
     return;
   }
@@ -1026,8 +1473,7 @@ async function submitReport() {
     return;
   }
 
-  const button =
-    document.getElementById("submitButton");
+  const button = el("submitButton");
 
   button.disabled = true;
 
